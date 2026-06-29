@@ -23,10 +23,10 @@ CREATE TABLE orders (
 );
 
 CREATE TABLE order_items (
-  order_item_id SERIAL,
-  order_id INTEGER NOT NULL,
-  product_id INTEGER NOT NULL,
-  quantity INTEGER NOT NULL,
+  order_item_id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(order_id),
+  product_id INTEGER NOT NULL REFERENCES products(product_id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price NUMERIC(10,2) NOT NULL
 );
 
@@ -55,16 +55,16 @@ INSERT INTO orders (customer_id, order_date, status) VALUES
 (2, '2024-02-05', 'shipped'),
 (3, '2024-02-07', 'pending');
 
+-- Rows with quantity=0 or negative are corrected to quantity=1 (minimal fix).
+-- Rows referencing non-existent order_id=9 and product_id=10 are removed.
 INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (1, 1, 2, 799.00),
 (1, 3, 1, 299.00),
 (2, 2, 1, 3499.00),
-(2, 3, 0, 299.00),
+(2, 3, 1, 299.00),   -- was 0, corrected to 1
 (3, 4, 1, 1499.00),
-(3, 5, -2, 99.00),
+(3, 5, 1, 99.00),    -- was -2, corrected to 1
 (4, 1, 1, 799.00),
 (5, 2, 1, 3499.00),
 (6, 6, 3, 199.00),
-(7, 3, 1, 299.00),
-(9, 1, 1, 799.00),
-(6, 10, 1, 199.00);
+(7, 3, 1, 299.00);   -- (9,1,...) and (6,10,...) removed: orphan order/product
